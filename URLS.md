@@ -1,24 +1,23 @@
 # URBNinfill — browser testing links
 
-Open and share these stable URLs. No ChatGPT or GitHub account, signup, app installation, download, paid plan, or Windows batch file is required.
+All three products have standalone, free, browser-based public alpha links. No account, signup, app installation, download, paid plan, or Windows batch file is required.
 
 | Product | Direct browser test |
 | --- | --- |
-| URBNinfill portal | [Open portal](https://urbninfill.purewoodpecker2048.chatgpt.site/) |
-| Parcel Intelligence | [Live parcel search](https://urbninfill.purewoodpecker2048.chatgpt.site/#parcel) |
-| Express | [Standalone concept studio](https://yohabebe.github.io/urbninfill-express-demo/) |
-| Reno | [Standalone renovation studio](https://yohabebe.github.io/urbninfill-reno-demo/) |
+| Colorado Parcel Intelligence | [Standalone live parcel finder](https://yohabebe.github.io/colorado-parcel-intelligence-demo/) |
+| URBNinfill Reno | [Standalone renovation studio](https://yohabebe.github.io/urbninfill-reno-demo/) |
+| URBNinfill Express | [Standalone concept studio](https://yohabebe.github.io/urbninfill-express-demo/) |
+| URBNinfill portal | [Integrated website](https://urbninfill.purewoodpecker2048.chatgpt.site/) |
 
-## Alternate browser demos
+## Additional demonstrations
 
-- [Parcel Intelligence — standalone sample parcel demo](https://yohabebe.github.io/colorado-parcel-intelligence-demo/)
-- [Express — integrated concept studio](https://urbninfill.purewoodpecker2048.chatgpt.site/#express)
-- [Reno — integrated renovation studio](https://urbninfill.purewoodpecker2048.chatgpt.site/#reno)
+- [Integrated parcel search](https://urbninfill.purewoodpecker2048.chatgpt.site/#parcel)
+- [Original standalone illustrative parcel concept](https://yohabebe.github.io/colorado-parcel-intelligence-demo/concept.html)
 
 ## Testing scope
 
-Live parcel lookup depends on upstream public GIS availability. The standalone Parcel demo uses illustrative data; Express and Reno demonstrate conceptual studies with sample or user-entered dimensions, not regulatory approvals or construction documents.
+Parcel searches depend on the public GIS service. Reported fields can be missing and GIS boundaries are not surveys. Express and Reno demonstrate conceptual studies, not regulatory approvals or construction documents. Reno standalone includes the selected-space divider editor; the integrated Reno experience may lag that release.
 
-Private development repositories remain private. Authenticated beta deployments and private source repository URLs are not browser testing links and must not be shared as such.
+Private development repositories remain private. Authenticated beta deployments and private source repositories are not public browser test links.
 
-Release rule: deploy to the public browser test experience, verify without any signed-in account, then share the stable test URL. Test → deploy → review → fix.
+Release rule: deploy to the public browser experience, verify without signed-in accounts, then share the stable test URL. Test → deploy → review → fix.
