@@ -14,7 +14,7 @@ main{max-width:1240px}.search-panel{margin:22px 0 16px}.search-form{display:grid
  <div id="zoneDetails"></div>
  <div id="zoneReview" hidden><h3>Development standards — review before design</h3><div class="profile-grid"><dl class="data-list" id="zoneStandards"></dl><div><p class="muted">Height, setbacks, lot coverage and allowed uses depend on the building form, site conditions, zone modifiers and adopted code. A blank or unreported field is not permission. Confirm the applicable rules before applying design assumptions.</p><div id="zoneLinks" class="action-links"></div></div></div></div>
 </section>
-<div class="action-links"><a id="expressHandoff" href="https://yohabebe.github.io/urbninfill-express-demo/">Study this parcel in Express</a><a href="concept.html">Open original sample lot study</a></div><p class="muted">Express receives the parcel area, an equal-area rectangular approximation and reported zoning context. Development limits remain editable assumptions until you confirm the municipal rules.</p></section></main><footer><div>URBNinfill LLC · Colorado Parcel Intelligence · Public alpha</div><div class="footlinks"><a href="https://github.com/yohabebe/colorado-parcel-intelligence-demo">Demo source &amp; releases</a><a href="https://yohabebe.github.io/urbninfill-reno-demo/">Reno</a><a href="https://yohabebe.github.io/urbninfill-express-demo/">Express</a></div></footer>
+<div class="action-links"><a id="expressHandoff" href="https://yohabebe.github.io/urbninfill-express-demo/">Study this parcel in Express</a><a id="siteWorkHandoff" href="https://yohabebe.github.io/urbninfill-express-demo/site-work.html">Estimate site preparation</a><a href="concept.html">Open original sample lot study</a></div><p class="muted">Express receives the parcel area, an equal-area rectangular approximation and reported zoning context. Development limits remain editable assumptions until you confirm the municipal rules.</p></section></main><footer><div>URBNinfill LLC · Colorado Parcel Intelligence · Public alpha</div><div class="footlinks"><a href="https://github.com/yohabebe/colorado-parcel-intelligence-demo">Demo source &amp; releases</a><a href="https://yohabebe.github.io/urbninfill-reno-demo/">Reno</a><a href="https://yohabebe.github.io/urbninfill-express-demo/">Express</a></div></footer>
 <script>
 "use strict";
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString("en-US"),layers=["https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/MapServer/0","https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/FeatureServer/0"];
@@ -72,12 +72,12 @@ function rectangleEstimate(g){
  if(!best)return null;const ratio=Math.max(best.w,best.d)/Math.min(best.w,best.d),w=Math.sqrt(g.area/ratio),d=g.area/w;return {w,d};
 }
 function setHandoff(g,f,city="",district="",mapFar="",mapStories=""){
- const rect=rectangleEstimate(g);if(!rect){$("expressHandoff").href=EXPRESS;return;}
+ const workData=new URLSearchParams({v:"1",area:g.area.toFixed(2),city:city||present(f.properties,"sitAddCty")});$("siteWorkHandoff").href="https://yohabebe.github.io/urbninfill-express-demo/site-work.html#"+workData.toString();const rect=rectangleEstimate(g);if(!rect){$("expressHandoff").href=EXPRESS;return;}
  const data=new URLSearchParams({v:"1",area:g.area.toFixed(2),width:rect.w.toFixed(3),depth:rect.d.toFixed(3),city:city||present(f.properties,"sitAddCty"),district:district||"Not determined",parcel:present(f.properties,"parcel_id","account"),mapFar,mapStories});
  $("expressHandoff").href=EXPRESS+"#"+data.toString();
 }
 function clearZoning(){
- ++zoneSeq;if(zoneAbort)zoneAbort.abort();zoneAbort=null;$("zoneDetails").replaceChildren();$("zoneLinks").replaceChildren();$("zoneStandards").replaceChildren();$("zoneReview").hidden=true;$("zoneState").textContent="AWAITING LOOKUP";$("zoneMessage").textContent="Select a parcel to search municipal zoning.";$("expressHandoff").href=EXPRESS;
+ ++zoneSeq;if(zoneAbort)zoneAbort.abort();zoneAbort=null;$("zoneDetails").replaceChildren();$("zoneLinks").replaceChildren();$("zoneStandards").replaceChildren();$("zoneReview").hidden=true;$("zoneState").textContent="AWAITING LOOKUP";$("zoneMessage").textContent="Select a parcel to search municipal zoning.";$("expressHandoff").href=EXPRESS;$("siteWorkHandoff").href="https://yohabebe.github.io/urbninfill-express-demo/site-work.html";
 }
 function externalLink(text,url){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=text;return a;}
 async function queryMunicipal(url,fields,geom,signal){
