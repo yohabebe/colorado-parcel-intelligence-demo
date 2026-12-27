@@ -56,7 +56,7 @@ function name(f){return present(f.properties,"situsAdd","situs_address","address
 
 const jurisdictions=[
  {city:"Aurora",url:"https://ags.auroragov.org/aurora/rest/services/OpenData/MapServer/20",code:"https://www.auroragov.org/business_services/development_center/codes_rules/building___zoning_code/unified_development_ordinance",fields:["Zone_Subzone","DISTRICT_ID","SUBZONE","Dist_Name","NAME","ORDINANCE","CONDITION","FAR","DENSITY","UNITS","ZONING_CASE_NUMBER","SUB_CASE_NUMBER"]},
- {city:"Denver",url:"https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_ZONE_ZONING_A/FeatureServer/209",code:"https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development/Denver-Zoning-Code",fields:["ZONE_DISTRICT","ZONE_DESCRIPTION","ZCODE_VERSION","NBHD_CONTEXT","ZONE_USE_FORM","OVERLAY_DISTRICT","WAIVERS","CONDITIONS","PUD_NUM","ORD_NUM","ORD_YEAR","HEIGHT_STORIES","ADU","NOTES"]}
+ {city:"Denver",url:"https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_ZONE_ZONING_A/FeatureServer/209",backup:"https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/ArcGIS/rest/services/CCD_Zoning/FeatureServer/27",code:"https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Community-Planning-and-Development/Denver-Zoning-Code",fields:["ZONE_DISTRICT","ZONE_DESCRIPTION","ZCODE_VERSION","NBHD_CONTEXT","ZONE_USE_FORM","OVERLAY_DISTRICT","WAIVERS","CONDITIONS","PUD_NUM","ORD_NUM","ORD_YEAR","HEIGHT_STORIES","ADU","NOTES"]}
 ];
 const extraAurora=[["Master plan","https://ags.auroragov.org/aurora/rest/services/OpenData/MapServer/24"],["Airport noise contour","https://ags.auroragov.org/aurora/rest/services/OpenData/MapServer/25"],["Buckley accident potential zone","https://ags.auroragov.org/aurora/rest/services/OpenData/MapServer/26"]];
 let zoneSeq=0,zoneAbort=null;
@@ -83,7 +83,11 @@ function externalLink(text,url){const a=document.createElement("a");a.href=url;a
 async function queryMunicipal(url,fields,geom,signal){
  const local=new AbortController(),abort=()=>local.abort();if(signal.aborted)throw Error("Cancelled");signal.addEventListener("abort",abort,{once:true});const timeout=setTimeout(abort,14000);
  const params=new URLSearchParams({f:"json",where:"1=1",geometry:JSON.stringify(geom),geometryType:"esriGeometryPolygon",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:fields.join(","),returnGeometry:"false",resultRecordCount:"40"});
- try{const r=await fetch(url+"/query?"+params.toString(),{signal:local.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();if(d.error||!Array.isArray(d.features))throw Error("Invalid GIS response");if(d.exceededTransferLimit)throw Error("Too many mapped features; verify manually");return d.features.map(f=>f.attributes||{});}finally{clearTimeout(timeout);signal.removeEventListener("abort",abort)}
+ try{
+ const body=params.toString(),post=body.length>1700;let r=await fetch(url+"/query"+(post?"":"?"+body),post?{method:"POST",body:new URLSearchParams(body),signal:local.signal}:{signal:local.signal,cache:"no-store"});
+ if(!r.ok)throw Error("HTTP "+r.status);let d=await r.json();if(d.error||!Array.isArray(d.features)){if(post)throw Error("Invalid GIS response");r=await fetch(url+"/query",{method:"POST",body:new URLSearchParams(body),signal:local.signal});if(!r.ok)throw Error("HTTP "+r.status);d=await r.json();}
+ if(d.error||!Array.isArray(d.features))throw Error("Invalid GIS response");if(d.exceededTransferLimit)throw Error("Too many mapped features; verify manually");return d.features.map(f=>f.attributes||{});
+ }finally{clearTimeout(timeout);signal.removeEventListener("abort",abort)}
 }
 const unavailable="Not reported";
 function parseMunicipal(city,p){
@@ -94,7 +98,7 @@ function addZoneCard(j,record){const card=document.createElement("div");card.cla
 async function lookupZoning(f,g){
  clearZoning();setHandoff(g,f);const id=zoneSeq,ac=new AbortController();zoneAbort=ac;$("zoning").textContent="Looking up…";$("zoneState").textContent="CHECKING MAPS";$("zoneMessage").textContent="Checking the parcel polygon against the Denver and Aurora municipal zoning maps.";
  const geom=esriPolygon(f.geometry);if(!geom.rings.length){$("zoneState").textContent="NOT DETERMINED";$("zoning").textContent="Not determined";return;}
- const results=await Promise.all(jurisdictions.map(async j=>{try{const found=await queryMunicipal(j.url,j.fields,geom,ac.signal);return {j,found};}catch(e){return {j,error:true};}}));
+ const results=await Promise.all(jurisdictions.map(async j=>{try{const found=await queryMunicipal(j.url,j.fields,geom,ac.signal);return {j,found};}catch(e){if(j.backup&&!ac.signal.aborted){try{const found=await queryMunicipal(j.backup,j.fields,geom,ac.signal);return {j:{...j,url:j.backup},found};}catch{}}return {j,error:true};}}));
  if(id!==zoneSeq)return;
  const matches=[];for(const {j,found,error} of results){if(error)continue;
   const unique=new Map();for(const p of found){const r=parseMunicipal(j.city,p),key=JSON.stringify(r);if(!unique.has(key))unique.set(key,r);}
@@ -107,7 +111,7 @@ async function lookupZoning(f,g){
  $("zoneMessage").textContent="Mapped zoning polygons touching or intersecting this parcel. "+(distinct.length>1?"Multiple districts may touch the boundary; confirm which applies. ":"")+(bad.length?"Lookup unavailable for "+bad.join(", ")+". ":"")+"This is not a formal zoning determination.";
  const single=matches.length===1?matches[0]:null;
  rows($("zoneStandards"),[["Mapped district",distinct.join(" / ")],["GIS FAR",single?.r.far||"Review individual records"],["GIS height in stories",single?.r.stories||"Review individual records"],["Height in feet","Requires code and building-form review"],["Front / side / rear setbacks","Requires code and frontage review"],["Lot coverage","Requires code review"],["Allowed uses","Requires use table and site-specific review"]]);
- setHandoff(g,f,[...new Set(matches.map(m=>m.j.city))].join(" / "),distinct.join(" / "),single?.r.far===unavailable?"":single?.r.far||"",single?.r.stories===unavailable?"":single?.r.stories||"");
+ setHandoff(g,f,[...new Set(matches.map(m=>m.j.city))].join(" / "),[...new Set(matches.map(m=>m.r.district))].join(" / "),single?.r.far===unavailable?"":single?.r.far||"",single?.r.stories===unavailable?"":single?.r.stories||"");
  if(matches.some(m=>m.j.city==="Aurora")){
   const extra=document.createElement("p");extra.textContent="Checking selected Aurora special-area maps…";$("zoneDetails").append(extra);
   const checks=await Promise.all(extraAurora.map(async ([label,url])=>{try{const hits=await queryMunicipal(url,["OBJECTID"],geom,ac.signal);return [label,url,hits.length?"Mapped intersection":"No mapped intersection"];}catch{return [label,url,"Lookup unavailable"]}}));
